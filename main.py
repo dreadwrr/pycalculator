@@ -1,3 +1,4 @@
+import os
 import math
 try:
     import mpmath
@@ -9,10 +10,10 @@ import sys
 from functools import partial
 from PySide6 import QtWidgets, QtCore, QtGui
 from new_main_ui import Ui_Form
-# 10/21/2026
+# 12/04/2026
 
 
-def window_message(parent, message, title="Status", default=True):  # ok
+def window_message(parent, message, icon_path="./icon/48.png", title="Status", default=True):  # ok
     msg = QtWidgets.QMessageBox(parent)
     msg.setStyleSheet("""
     QFrame { background: palette(window); }
@@ -24,7 +25,7 @@ def window_message(parent, message, title="Status", default=True):  # ok
         msg.setIcon(QtWidgets.QMessageBox.Icon.Information)
     msg.setWindowTitle(title)
     msg.setText(message)
-    msg.setWindowIcon(QtGui.QIcon("./icon/48.png"))
+    msg.setWindowIcon(QtGui.QIcon(icon_path))
     msg.setStandardButtons(QtWidgets.QMessageBox.StandardButton.Ok)
     msg.exec()
 
@@ -155,7 +156,7 @@ class SCalculator(QtWidgets.QWidget):
     complete = QtCore.Signal()
 
     def __init__(
-            self, appdata_local="", mode="regular", sci_threshold=6, decimals=51, theme=None, history_view=False,
+            self, appdata_local="", mode="scientific", sci_threshold=6, decimals=51, theme=None, history_view=False,
             saved_history="", rand_max=9999999, rand_min=0, logger: QtWidgets.QTextEdit | None = None,
             log_level: str | None = "ERROR", parent=None
     ):
@@ -324,6 +325,8 @@ class SCalculator(QtWidgets.QWidget):
         self.ui.angleButton.clicked.connect(self.cycle_angle_mode)
         self.ui.mrButton.clicked.connect(self.memory_store)
         self.ui.msButton.clicked.connect(self.memory_recall)
+        self.ui.dmsButton.clicked.connect(self.format_dms)
+        self.ui.degButton.clicked.connect(self.dms_to_deg)
 
         self.ui.closeButton.clicked.connect(self.close)
         self.ui.delButton.clicked.connect(self.backspace)
@@ -375,6 +378,8 @@ class SCalculator(QtWidgets.QWidget):
             # self.ui.angleButton.hide()
             # self.ui.mrButton.hide()
             # self.ui.msButton.hide()
+            self.ui.dmsButton.hide()
+            self.ui.degButton.hide()
 
             self.ui.lineEdit.setFixedWidth(445)
             self.resize(445, 600)  # self.adjustSize() #  stretches buttons
@@ -686,7 +691,7 @@ class SCalculator(QtWidgets.QWidget):
         try:
             float(text)
         except ValueError:
-            window_message(self, "Invalid number", os.path.join(self.resources, "calculator", "48.png"))  # 09/13/2026 update added icon_path
+            window_message(self, "Invalid number", os.path.join(self.resources, "48.png"))  # 09/13/2026 update added icon_path
             return
 
         self.text = text
@@ -714,6 +719,56 @@ class SCalculator(QtWidgets.QWidget):
             self.text = self.memory
         self.del_locked = False
         self.display_text()
+
+    def format_dms(self):
+        curr_text = self.output.text().replace(",", "")
+        if "." in curr_text:
+            sign = "-" if "-" in curr_text else ""
+            curr_text = abs(float(curr_text))
+            degrees = int(curr_text)
+            rem = (curr_text - degrees) * 60
+            minutes = int(rem)
+            seconds = (rem - minutes) * 60
+            # seconds = round(seconds)
+            # if seconds == 60:
+            #     seconds = 0
+            #     minutes += 1
+            # if minutes == 60:
+            #     minutes = 0
+            #     degrees += 1
+
+            sec_whole = int(seconds)
+            sec_fraction = str(seconds).split(".")[1]
+            self.text = f'{sign}{degrees}.{minutes:02d}' + f"{sec_whole:02d}{sec_fraction}"
+
+            # self.output.setText(self.text)
+            self.text = self.format_number(self.text)
+            self.display_text()
+            self.expression.setText(f"dms({curr_text})=")
+            self.del_locked = True
+            window_message(self, f'{sign}{degrees}°{minutes:02d}\'{seconds:05.2f}"', os.path.join(self.resources, "48.png"), "Value", False)
+
+            # # return f"{sign}{degrees}°{minutes:02d}'{seconds:02d}\""
+            # return f'{sign}{degrees}°{minutes:02d}\'{seconds:05.2f}"'
+
+    def dms_to_deg(self):
+        curr_text = self.output.text().replace(",", "")
+        sign = -1 if curr_text.startswith("-") else 1
+        curr_text = abs(float(curr_text))
+        degrees = int(curr_text)
+        rem = (curr_text - degrees) * 100
+        minutes = int(rem)
+        seconds = (rem - minutes) * 100
+
+        self.text = str(round(sign * (degrees + minutes / 60 + seconds / 3600), 8))
+
+        # self.output.setText(self.text)
+        self.text = self.format_number(self.text)
+        self.display_text()
+        self.expression.setText(f"degrees({curr_text})=")
+        self.del_locked = True
+
+        # return sign * (degrees + minutes / 60 + seconds / 3600)
 
     def update_font_size(self):
         """ Adjust based on the length of the text """
