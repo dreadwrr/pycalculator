@@ -1,6 +1,6 @@
 # pycalculator
 last updated: 12/04/2026 <br>
-New update! added dms and <->deg at top <br><br>
+added dms and <->deg at top <br><br>
 This calculator is from my main application and will be updated when bugs are discovered <br>
 - Format adjusted for both linux and windows
 - Added support for up to 150 decimal precision. The calculator works 30 decimals above this.
