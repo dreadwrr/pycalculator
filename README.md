@@ -1,6 +1,6 @@
 # pycalculator
 last updated: 12/04/2026 <br>
-added dms and <->deg to top <br><br>
+added DMS and <->DEG to top <br><br>
 This calculator is from my main application and will be updated when bugs are discovered <br>
 - Format adjusted for both linux and windows
 - Added support for up to 150 decimal precision. The calculator works 30 decimals above this.
@@ -25,7 +25,7 @@ if self.calculator is None:
 
 # change history
 12/04/2026 <br>
-added function buttons dms and <->deg <br>
+added function buttons DMS and <->DEG where other buttons can be added for different math functions <br>
 10/24/2026 <br>
 Added divide, multiply, subtract, add and equals icons for proper positioning as text was misaligned. <br>
 10/22/2026 <br>
