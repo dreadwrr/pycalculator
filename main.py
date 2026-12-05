@@ -156,7 +156,7 @@ class SCalculator(QtWidgets.QWidget):
     complete = QtCore.Signal()
 
     def __init__(
-            self, appdata_local="", mode="regular", sci_threshold=6, decimals=51, theme=None, history_view=False,
+            self, appdata_local="", mode="scientific", sci_threshold=6, decimals=51, theme=None, history_view=False,
             saved_history="", rand_max=9999999, rand_min=0, logger: QtWidgets.QTextEdit | None = None,
             log_level: str | None = "ERROR", parent=None
     ):
@@ -738,14 +738,19 @@ class SCalculator(QtWidgets.QWidget):
             #     degrees += 1
 
             sec_whole = int(seconds)
-            sec_fraction = str(seconds).split(".")[1]
-            self.text = f'{sign}{degrees}.{minutes:02d}' + f"{sec_whole:02d}{sec_fraction}"
+            sec_fraction = f"{seconds:.10f}".split(".")[1]
+
+            self.expression.setText(f"dms({curr_text})=")
+            result = f'{sign}{degrees}.{minutes:02d}' + f"{sec_whole:02d}{sec_fraction}"
+
+            self.value = result
 
             # self.output.setText(self.text)
-            self.text = self.format_number(self.text)
-            self.display_text()
-            self.expression.setText(f"dms({curr_text})=")
-            self.del_locked = True
+            self.text = self.format_number(result)
+            self.result = self.text
+
+            self.after_equals()
+
             window_message(self, f'{sign}{degrees}°{minutes:02d}\'{seconds:05.2f}"', os.path.join(self.resources, "48.png"), "Value", False)
 
             # # return f"{sign}{degrees}°{minutes:02d}'{seconds:02d}\""
@@ -760,13 +765,16 @@ class SCalculator(QtWidgets.QWidget):
         minutes = int(rem)
         seconds = (rem - minutes) * 100
 
-        self.text = str(round(sign * (degrees + minutes / 60 + seconds / 3600), 8))
+        self.expression.setText(f"degrees({curr_text})=")
+        result = str(round(sign * (degrees + minutes / 60 + seconds / 3600), 8))
+
+        self.value = result
 
         # self.output.setText(self.text)
-        self.text = self.format_number(self.text)
-        self.display_text()
-        self.expression.setText(f"degrees({curr_text})=")
-        self.del_locked = True
+        self.text = self.format_number(result)
+        self.result = self.text
+
+        self.after_equals()
 
         # return sign * (degrees + minutes / 60 + seconds / 3600)
 
@@ -1368,11 +1376,6 @@ class SCalculator(QtWidgets.QWidget):
 
             self.expression_text = full_expression + "="
 
-            # show result
-
-            step = "display"
-            self.display_text()
-
             if self.history_view:
 
                 if self.log_level != "DEBUG":
@@ -1381,14 +1384,11 @@ class SCalculator(QtWidgets.QWidget):
 
                 self.logger(self.text + "\n")
 
-            # reset
-            self.ui.negateButton.blockSignals(True)
-            self.ui.negateButton.setChecked(False)
-            self.ui.negateButton.blockSignals(False)
+            # show result
 
-            self.expression_text = ""  # for auto repeat
-            # print(self.preview_log)
-            self.ui.clearButton.setText("AC")
+            step = "display"
+
+            self.after_equals()
 
         except OverflowError:
             self.output.setText(self.ERROR_MSG2)
@@ -1398,6 +1398,21 @@ class SCalculator(QtWidgets.QWidget):
             if self.log_level != "DEBUG":
                 self.logger("expression \n" + resolved_expression)
 
+        self.del_locked = True
+
+    def after_equals(self):
+        self.display_text()
+
+        # reset
+        self.ui.negateButton.blockSignals(True)
+        self.ui.negateButton.setChecked(False)
+        self.ui.negateButton.blockSignals(False)
+
+        self.expression_text = ""  # for auto repeat
+        # print(self.preview_log)
+        self.preview_log = []
+
+        self.ui.clearButton.setText("AC")
         self.del_locked = True
 
     # button logic
@@ -1706,19 +1721,3 @@ if __name__ == '__main__':
 
 
 # Notes:
-# def format_dms(value):
-#     sign = "-" if value < 0 else ""
-#     value = abs(value)
-#     degrees = int(value)
-#     rem = (value - degrees) * 60
-#     minutes = int(rem)
-#     rem = (rem - minutes) * 60
-#     seconds = round(rem)
-#     if seconds == 60:
-#         seconds = 0
-#         minutes += 1
-#     if minutes == 60:
-#         minutes = 0
-#         degrees += 1
-
-#     return f"{sign}{degrees}°{minutes:02d}'{seconds:02d}\""
